@@ -1517,7 +1517,6 @@ function gateHTML(falsch) {
            font-weight:800; border:none; border-radius:12px; padding:13px 16px; font-size:1rem;
            box-shadow:0 6px 18px rgba(233,199,102,.25); cursor:pointer; }
   .err { color:#fca5a5; font-size:.8rem; margin-bottom:10px; }
-  .sub { color:#8fa0b8; font-size:.72rem; margin-top:16px; }
 </style></head><body>
 <form class="box" method="POST" action="/gate">
   <div class="logo">🎪</div>
@@ -1526,7 +1525,6 @@ function gateHTML(falsch) {
   <input type="password" name="pw" placeholder="Passwort" autofocus
          autocapitalize="none" autocorrect="off" autocomplete="off">
   <button type="submit">Eintreten</button>
-  <div class="sub">Privater Spielplatz des Freundeskreises.</div>
 </form></body></html>`;
 }
 
