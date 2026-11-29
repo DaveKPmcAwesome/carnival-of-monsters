@@ -1590,7 +1590,9 @@ function fanCardHTML(c, opts) {
     if (c.danger) bads = "⚠️".repeat(c.danger);
     if (c.draw) draws = c.draw;
   } else if (c.type === "Land") {
-    pts = `${c.level} P`;
+    // v3.41 (Nutzer-Wunsch): Level als Zahl im Kreis oben rechts neben dem Titel
+    // (Medaillon wie bei Monstern, ohne „P"). Im Fächer ist das unten rechts.
+    med = String(c.level);
     if (c.realm !== "traum" && c.level >= 2) eff = "entfernt · Land-Vorbedingung nötig";
   } else if (c.type === "Mitarbeiter") {
     rc = "#0891b2"; art = "👷"; med = String(c.cost); pts = MZ;
