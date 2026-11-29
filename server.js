@@ -1487,7 +1487,75 @@ const BGS = {
 
 // ------------------------------ HTTP-Server ---------------------------------
 
+// 🔐 v3.39 (Nutzer-Wunsch): Simpler Passwortschutz vor der Startseite. Der
+// Spieler-Client sieht die Spielseite erst, wenn einmal das Passwort
+// eingegeben wurde; danach setzt ein Cookie (1 Jahr) den Zugang. Prüfung und
+// Passwort liegen NUR hier im Server, nicht im Seiten-Quelltext.
+const GATE_PW = "wendigowild"; // Groß-/Kleinschreibung egal
+const GATE_COOKIE = "com-gate";
+const GATE_TOKEN = crypto.createHash("sha256").update("com-gate:" + GATE_PW).digest("hex");
+function gateOk(req) {
+  return String(req.headers.cookie || "").split(";").some((c) => c.trim() === GATE_COOKIE + "=" + GATE_TOKEN);
+}
+function gateHTML(falsch) {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carnival of Monsters</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:system-ui,sans-serif; background:#0f172a; color:#e2e8f0;
+         min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .box { width:100%; max-width:340px; background:linear-gradient(180deg,#1e2a42,#17223a);
+         border:1px solid #31405f; border-radius:16px; padding:28px 22px; text-align:center;
+         box-shadow:0 14px 40px #000c; }
+  .logo { font-size:2.4rem; }
+  h1 { font-size:1.25rem; color:#e9c766; margin:8px 0 18px; }
+  input { width:100%; background:#0d1626; color:#f1f5f9; border:1.5px solid #31405f;
+          border-radius:12px; padding:13px 14px; font-size:1rem; text-align:center; margin-bottom:12px; }
+  input:focus { border-color:#e9c766; outline:none; }
+  button { width:100%; background:linear-gradient(180deg,#f3d98a,#e9c766); color:#241a07;
+           font-weight:800; border:none; border-radius:12px; padding:13px 16px; font-size:1rem;
+           box-shadow:0 6px 18px rgba(233,199,102,.25); cursor:pointer; }
+  .err { color:#fca5a5; font-size:.8rem; margin-bottom:10px; }
+  .sub { color:#8fa0b8; font-size:.72rem; margin-top:16px; }
+</style></head><body>
+<form class="box" method="POST" action="/gate">
+  <div class="logo">🎪</div>
+  <h1>Carnival of Monsters</h1>
+  ${falsch ? '<div class="err">Das Passwort stimmt nicht.</div>' : ""}
+  <input type="password" name="pw" placeholder="Passwort" autofocus
+         autocapitalize="none" autocorrect="off" autocomplete="off">
+  <button type="submit">Eintreten</button>
+  <div class="sub">Privater Spielplatz des Freundeskreises.</div>
+</form></body></html>`;
+}
+
 const server = http.createServer((req, res) => {
+  // 🔐 v3.39: Spielseite nur mit gültigem Gate-Cookie (Passwortschutz s. oben)
+  if (req.method === "GET" && (req.url === "/" || req.url === "/index.html") && !gateOk(req)) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(gateHTML(false));
+    return;
+  }
+  // 🔐 v3.39: Passwort prüfen, bei Erfolg Cookie setzen und zur Startseite
+  if (req.method === "POST" && req.url.split("?")[0] === "/gate") {
+    let body = "";
+    req.on("data", (c) => { body += c; });
+    req.on("end", () => {
+      const pw = (new URLSearchParams(body).get("pw") || "").trim();
+      if (pw.toLowerCase() === GATE_PW) {
+        res.writeHead(303, {
+          "Set-Cookie": GATE_COOKIE + "=" + GATE_TOKEN + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax",
+          "Location": "/",
+        });
+        res.end();
+      } else {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end(gateHTML(true));
+      }
+    });
+    return;
+  }
   if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
     const file = path.join(__dirname, "public", "index.html");
     fs.readFile(file, (err, data) => {
