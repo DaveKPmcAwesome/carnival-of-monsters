@@ -1243,6 +1243,9 @@ function renderConnect() {
       <!-- 🏅 v3.27 (Nutzer-Wunsch): Statistik als EIGENER Bereich (voller Bildschirm
            mit Archiv / Hall of Fame / Beste Spieler), kein Aufklapp-Panel mehr. -->
       <button class="btn-ghost" style="max-width:280px;font-size:.9rem" onclick="openStatsScreen()">🏅 Statistiken &amp; Bestenliste</button>
+      <!-- v3.42: AMIGO-Nennung als Rechteinhaber (Bedingung der Amigo-Zustimmung,
+           01.12.2026) – feste Zeile unten am Startbildschirm. -->
+      <p class="muted" style="position:fixed;bottom:8px;left:0;right:0;margin:0;font-size:.66rem;text-align:center;padding:0 18px;line-height:1.4">Carnival of Monsters ist ein Spiel von Richard Garfield. Alle Rechte: AMIGO Spiel + Freizeit GmbH.<br>Inoffizielles, nicht-kommerzielles Fanprojekt.</p>
     </div>`;
 }
 window.createRoom = () => { myName = document.getElementById("name").value.trim(); if (!myName) return toast("Bitte erst deinen Namen eingeben!"); sendWichtig({ t: "create", name: myName }); };
@@ -2213,6 +2216,7 @@ function menuHTML(s) {
     ${s.isHost && (s.phase === "draft" || s.phase === "seasonEnd" || s.phase === "danger")
       ? `<button class="optitem" onclick="closeMenu();newGame()">🔄 <span>Neue Partie (zur Lobby)</span></button>` : ""}
     <button class="optitem" onclick="closeMenu();leaveRoom()">🚪 <span>Raum ${s.isHost ? "schließen" : "verlassen"}</span></button>
+    <div class="muted" style="padding:8px 12px 6px;font-size:.66rem;line-height:1.4;border-top:1px solid var(--line);margin-top:5px">Carnival of Monsters ist ein Spiel von Richard Garfield. Alle Rechte: AMIGO Spiel + Freizeit GmbH.<br>Inoffizielles, nicht-kommerzielles Fanprojekt.</div>
   </div>`;
 }
 
