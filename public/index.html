@@ -279,6 +279,7 @@
   .k .dsym { line-height:1; font-size:clamp(12px,10cqw,24px); filter:drop-shadow(0 1px 2px #000c); display:flex; gap:1px; }
   img.gef { width:1em; height:1em; vertical-align:-0.15em; }
   .k .dsym .gefs { display:flex; flex-direction:column; gap:1px; align-items:center; line-height:1; } /* v3.44: Gefahren-Symbole untereinander */
+  .k .dsym .gefs img.gef { width:clamp(20px,14.5cqw,37px); height:clamp(20px,14.5cqw,37px); } /* v3.45: fast so groß wie der Level-Kreis (85%), darunter zentriert */
   .k .zsym { position:relative; width:clamp(20px,15cqw,40px); height:clamp(28px,20cqw,54px); }
   .k .zsym .zk { position:absolute; left:50%; transform:translateX(-50%); width:80%; height:100%; border-radius:5px; border:2px solid #e9c766; background:linear-gradient(180deg,#31406b,#101b2e); color:#fde68a; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:clamp(10px,8cqw,18px); box-shadow:0 2px 5px #0009; }
   .k .zsym .zk.b { top:7px; border-color:#b08a2e; background:linear-gradient(180deg,#26335a,#0c1526); z-index:1; }
@@ -502,6 +503,7 @@ let ws = null;
 let state = null;
 const MZ = '<i class="coin"></i>';  // 🪙 v3.17: goldene Münze (CSS) statt Emoji
 const MZM = "\uE9C3";
+// 🐾 v3.45: Symbolgröße fast wie der Level-Kreis (ca. 85%), darunter zentriert.
 // 🐾 v3.44: GEFahrensymbol = rote Krallen-Tatze aus dem Nutzer-Sticker,
 // Rand neu: schwarz zwischen Rot und Weiß, Weiß dicker (Nutzer-Wunsch).
 // Bei mehreren Gefahren liegen die Symbole untereinander (.gefs-Spalte).
