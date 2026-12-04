@@ -287,6 +287,17 @@
   .k .pts { position:absolute; right:clamp(6px,5cqw,10px); bottom:clamp(4px,3cqh,10px); display:flex; align-items:center; gap:4px; background:#fffdf2de; border-radius:999px; padding:2px 7px; font-weight:800; color:#3a3312; font-size:clamp(11px,9cqw,18px); }
   .k .eff { display:none; position:absolute; left:6px; right:6px; bottom:6px; background:#31281adde8; color:#fde68a; border:1px solid #b08a2e; border-radius:8px; padding:4px 8px; font-size:clamp(9px,6.6cqw,12px); font-weight:700; line-height:1.3; text-align:left; }
   .phone.inhand .k .eff { display:block; }
+  /* 🃏 v3.46 (Nutzer-Wunsch, Original-Fotos): MONSTERKARTEN im Stil des
+     Originals – Titelbanner oben in Reichsfarbe mit GROSSSCHREIBUNG,
+     goldenes Level-Medaillon, helle Fußleiste mit Typ-Label und goldenem
+     SP-Schild, abgedunkelter Reichs-Rahmen. */
+  .k.mon { border-color:color-mix(in srgb, var(--rc) 55%, #0a1220); }
+  .k.mon .name { top:0; left:0; border-radius:0 0 9px 9px; border:none; background:var(--rc,#3f9d43); color:var(--btc,#fff); text-transform:uppercase; letter-spacing:.03em; padding:2px 6px; }
+  .k.mon .med { background:radial-gradient(circle at 38% 32%, #ffe9a8, #f0c24a 58%, #c99a2e); border-color:#7a5a1a; color:#3a2a08; }
+  .k.mon .art { background:radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--rc) 24%, #0d1624), #0d1624 72%); font-size:40cqw; }
+  .k.mon .mstrip { position:absolute; left:0; right:0; bottom:0; min-height:clamp(18px,12cqh,34px); background:#f4e8cee6; border-radius:9px 9px 0 0; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:1px 7px; color:#4a3512; }
+  .k.mon .mstrip .mtyp { font-size:clamp(8px,5.5cqw,13px); font-weight:700; letter-spacing:.05em; text-transform:uppercase; opacity:.8; }
+  .k.mon .mstrip .mpts { display:flex; align-items:center; justify-content:center; min-width:clamp(17px,11.5cqw,26px); height:clamp(17px,11.5cqw,26px); border-radius:50% 50% 50% 50% / 55% 55% 45% 45%; background:radial-gradient(circle at 38% 32%, #ffe9a8, #f0c24a 58%, #c99a2e); border:2px solid #7a5a1a; color:#3a2a08; font-weight:800; font-size:clamp(9px,6.5cqw,14px); padding:0 4px; }
   /* 🃏 v3.25 (Nutzer-Fehlerbericht): Der Effekt-Balken ist standardmäßig unsichtbar
      und wurde nur im Kartenfächer (inhand) sichtbar. Im ZIEH-OVERLAY fehlte er –
      wer per Monstereffekt ein Event, einen Mitarbeitenden oder ein entferntes Land
@@ -503,6 +514,8 @@ let ws = null;
 let state = null;
 const MZ = '<i class="coin"></i>';  // 🪙 v3.17: goldene Münze (CSS) statt Emoji
 const MZM = "\uE9C3";
+// 🃏 v3.46: MONSTERKARTEN im Original-Stil: Titelbanner in Reichsfarbe,
+// Level-Medaillon golden, helle Fußleiste mit Typ + SP-Schild (mstrip).
 // 🐾 v3.45: Symbolgröße fast wie der Level-Kreis (ca. 85%), darunter zentriert.
 // 🐾 v3.44: GEFahrensymbol = rote Krallen-Tatze aus dem Nutzer-Sticker,
 // Rand neu: schwarz zwischen Rot und Weiß, Weiß dicker (Nutzer-Wunsch).
@@ -1452,6 +1465,16 @@ const REALM_COLORS = { wald:"#3f9d43", tiefsee:"#3f9ac2", wolken:"#f0d660", hoeh
 // DUNKLER, damit beide Reiche sich klar unterscheiden (v.a. ausgeschaltet).
 const REALM_OFF_COLORS = { wald:"#2f7a34", tiefsee:"#2b7ea8", wolken:"#dcb645", hoehlen:"#3a2610", dunkel:"#5c6878", traum:"#584690", gefahr:"#993333" };
 const realmColor = (id) => REALM_COLORS[id] || "#8a94a8";
+// v3.46: Textfarbe für den reichsfarbenen Titelbanner: auf hellen
+// Reichsfarben (Wolkenlande-Gelb, Dunkellande-Grau) dunkle Schrift,
+// sonst Weiß – wie die Original-Titelbanner.
+const bannerTextColor = (hex) => {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return "#fff";
+  const n = parseInt(m[1], 16);
+  const lum = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum > 0.55 ? "#20180a" : "#fff";
+};
 const realmOffColor = (id) => REALM_OFF_COLORS[id] || "#55607a";
 const AV_COLORS = ["#3f9ac2", "#3f9d43", "#b07c3f", "#7c5fb8", "#e9c766"];
 const AV_DARK = ["#0e2a3d", "#122b18", "#231a3d", "#231a3d", "#2b2410"];
@@ -1595,7 +1618,7 @@ function fanCardHTML(c, opts) {
   const ri = realmInfo(c.realm);
   let art = c.realm === "traum" ? "🌙" : ri.emoji, med = "", pts = "", eff = "", zielK = false, rc = realmColor(c.realm), bads = "", draws = 0;
   if (c.type === "Monster") {
-    med = String(c.cost); pts = `⭐${c.points}`;
+    med = String(c.cost); pts = String(c.points); // v3.46: Punkte als Zahl fürs goldene SP-Schild in der Fußleiste
     // 🃏 v3.31 (Nutzer-Wunsch): Gefahr + Kartenziehen nicht mehr im Text-Balken,
     // sondern als Symbole oben rechts UNTER der Level-Zahl (Reihenfolge: Level,
     // Gefahren, Ziehen). Die Zieh-Karte ist eine kleine Fragezeichen-Karte;
@@ -1620,6 +1643,11 @@ function fanCardHTML(c, opts) {
     rc = "#7c5fb8"; art = "🎯"; zielK = true;
   }
   const sel = opts.selected ? " sel" : "";
+  const isMon = c.type === "Monster"; // 🃏 v3.46: Original-Stil für Monster
+  // v3.46: Monster-Fußleiste (Typ-Label + goldenes SP-Schild) statt Punkte-Kapsel
+  const fuss = isMon
+      ? (pts ? `<div class="mstrip"><span class="mtyp">Monster</span><span class="mpts">${pts}</span></div>` : "")
+      : (pts ? `<div class="pts">${pts}</div>` : "");
   const click = opts.noClick ? "" : (opts.onClick ? ` onclick="${opts.onClick}"` : " disabled");
   const info = esc(`${cardTypeLabel(c)} · ${cardInfo(c)}`);
   // 🃏 v3.29 (Nutzer-Wunsch): LANDKARTEN im Querformat wie im echten Spiel –
@@ -1628,8 +1656,8 @@ function fanCardHTML(c, opts) {
   const quer = !zielK && c.type === "Land";
   const inhalt = (zielK
       ? `<span class="secret">🔒 geheim</span><div class="ztxt"><div class="big">🎯</div><b>${esc(c.name || "Ziel")}</b><span>${esc(originalCardText(c))}</span></div>`
-      : `<div class="art">${art}</div><div class="name">${esc(c.name || ri.name)}</div>${med ? `<div class="med">${med}</div>` : ""}${(bads || draws) ? `<div class="medleg">${bads ? `<div class="dsym">${bads}</div>` : ""}${draws ? `<div class="zsym">${draws > 1 ? `<div class="zk b"></div>` : ""}<div class="zk f">?</div></div>` : ""}</div>` : ""}${eff ? `<div class="eff">${esc(eff)}</div>` : ""}${pts ? `<div class="pts">${pts}</div>` : ""}`);
-  return `<button class="k${sel}${zielK ? " ziel" : ""}${quer ? " quer" : ""}${opts.cls ? " " + opts.cls : ""}" style="--rc:${rc}" data-fid="${c.id}" data-info="${info}"${click}>` +
+      : `<div class="art">${art}</div><div class="name">${esc(c.name || ri.name)}</div>${med ? `<div class="med">${med}</div>` : ""}${(bads || draws) ? `<div class="medleg">${bads ? `<div class="dsym">${bads}</div>` : ""}${draws ? `<div class="zsym">${draws > 1 ? `<div class="zk b"></div>` : ""}<div class="zk f">?</div></div>` : ""}</div>` : ""}${eff ? `<div class="eff">${esc(eff)}</div>` : ""}${fuss}`);
+  return `<button class="k${sel}${isMon ? " mon" : ""}${zielK ? " ziel" : ""}${quer ? " quer" : ""}${opts.cls ? " " + opts.cls : ""}" style="--rc:${rc};--btc:${bannerTextColor(rc)}" data-fid="${c.id}" data-info="${info}"${click}>` +
     (quer ? `<div class="querl">${inhalt}</div>` : inhalt) +
     `</button>`;
 }
