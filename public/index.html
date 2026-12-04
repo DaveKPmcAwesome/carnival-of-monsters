@@ -295,8 +295,7 @@
   .k.mon .name { top:0; left:0; border-radius:0 0 9px 9px; border:none; background:var(--rc,#3f9d43); color:var(--btc,#fff); text-transform:uppercase; letter-spacing:.03em; padding:2px 6px; }
   .k.mon .med { background:radial-gradient(circle at 38% 32%, #ffe9a8, #f0c24a 58%, #c99a2e); border-color:#7a5a1a; color:#3a2a08; }
   .k.mon .art { background:radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--rc) 24%, #0d1624), #0d1624 72%); font-size:40cqw; }
-  .k.mon .mstrip { position:absolute; left:0; right:0; bottom:0; min-height:clamp(18px,12cqh,34px); background:#f4e8cee6; border-radius:9px 9px 0 0; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:1px 7px; color:#4a3512; }
-  .k.mon .mstrip .mtyp { font-size:clamp(8px,5.5cqw,13px); font-weight:700; letter-spacing:.05em; text-transform:uppercase; opacity:.8; }
+  .k.mon .mstrip { position:absolute; left:0; right:0; bottom:0; min-height:clamp(18px,12cqh,34px); background:#f4e8cee6; border-radius:9px 9px 0 0; display:flex; align-items:center; justify-content:flex-end; gap:6px; padding:1px 7px; color:#4a3512; } /* v3.47: Label raus, SP-Schild rechts */
   .k.mon .mstrip .mpts { display:flex; align-items:center; justify-content:center; min-width:clamp(17px,11.5cqw,26px); height:clamp(17px,11.5cqw,26px); border-radius:50% 50% 50% 50% / 55% 55% 45% 45%; background:radial-gradient(circle at 38% 32%, #ffe9a8, #f0c24a 58%, #c99a2e); border:2px solid #7a5a1a; color:#3a2a08; font-weight:800; font-size:clamp(9px,6.5cqw,14px); padding:0 4px; }
   /* 🃏 v3.25 (Nutzer-Fehlerbericht): Der Effekt-Balken ist standardmäßig unsichtbar
      und wurde nur im Kartenfächer (inhand) sichtbar. Im ZIEH-OVERLAY fehlte er –
@@ -380,7 +379,6 @@
   .card { position:relative; background:#101b2e; color:#e2e8f0; border-radius:12px; border:2px solid #888; padding:8px 9px; text-align:left; font-size:.72rem; overflow:hidden; }
   .card:disabled { opacity:.55; }
   .card.selected { outline:4px solid #fbbf24; }
-  .card .type { font-size:.6rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
   .card .name { font-size:.85rem; font-weight:800; line-height:1.15; margin-top:1px; }
   .card .info { font-size:.68rem; color:#94a3b8; margin-top:2px; line-height:1.35; }
   .card.blocked { opacity:.5; }
@@ -514,6 +512,9 @@ let ws = null;
 let state = null;
 const MZ = '<i class="coin"></i>';  // 🪙 v3.17: goldene Münze (CSS) statt Emoji
 const MZM = "\uE9C3";
+// 🃏 v3.47: Keine Karten-Typbezeichnungen mehr: "MONSTER"-Label aus der
+// Monster-Fußleiste entfernt, Typzeile aus Aufbewahrung/Ziel-Listen entfernt
+// (Land-Punkte wandern in die Info-Zeile).
 // 🃏 v3.46: MONSTERKARTEN im Original-Stil: Titelbanner in Reichsfarbe,
 // Level-Medaillon golden, helle Fußleiste mit Typ + SP-Schild (mstrip).
 // 🐾 v3.45: Symbolgröße fast wie der Level-Kreis (ca. 85%), darunter zentriert.
@@ -783,6 +784,10 @@ function cardInfo(c) {
     t = `Belegt ${c.cost} ${c.realm === "traum" ? "🌙 (oder 🌙+1 Reich)" : ri.emoji} · ⭐${c.points}`;
     if (c.draw > 0) t += ` · 🃏 zieht ${c.draw}`;
     if (c.danger > 0) t += ` · ⚠️ ${c.danger}`;
+  } else if (c.type === "Land") {
+    // v3.47: Typ-Label entfallen – die Land-Punkte stehen jetzt hier,
+    // damit die Info aus der alten Typzeile nicht verloren geht.
+    t = `${c.level} Pkt.${(c.realm !== "traum" && c.level >= 2) ? " · entfernt · Vorbedingung nötig" : ""}`;
   } else if (c.type === "Mitarbeiter" || c.type === "Event" || c.type === "Ziel") {
     t = (c.type === "Mitarbeiter" ? `−${c.cost} ${MZM} · ` : "") + originalCardText(c); // v2.7: Originaltext auch im Drawer/Info
   }
@@ -796,7 +801,6 @@ function cardHTML(c, opts) {
   const badge = opts.blocked && c.type === "Monster" ? `<span class="sperre">gesperrt</span>` : "";
   const onclick = opts.onClick ? `onclick="${opts.onClick}"` : "disabled";
   return `<button class="card${sel}${blocked}" style="border-color:${border}" ${onclick}>
-    <div class="type" style="color:${border}">${cardTypeLabel(c)}</div>
     <div class="name">${esc(c.name || realmInfo(c.realm).name)}</div>
     <div class="info">${esc(cardInfo(c)).replace(/\uE9C3/g, MZ)}</div>
     ${badge}</button>`;
@@ -1644,9 +1648,10 @@ function fanCardHTML(c, opts) {
   }
   const sel = opts.selected ? " sel" : "";
   const isMon = c.type === "Monster"; // 🃏 v3.46: Original-Stil für Monster
-  // v3.46: Monster-Fußleiste (Typ-Label + goldenes SP-Schild) statt Punkte-Kapsel
+  // v3.46: Monster-Fußleiste (golden SP-Schild) statt Punkte-Kapsel;
+  // v3.47: Typ-Label "Monster" entfernt (Nutzer-Wunsch: keine Kartenbezeichnungen).
   const fuss = isMon
-      ? (pts ? `<div class="mstrip"><span class="mtyp">Monster</span><span class="mpts">${pts}</span></div>` : "")
+      ? (pts ? `<div class="mstrip"><span class="mpts">${pts}</span></div>` : "")
       : (pts ? `<div class="pts">${pts}</div>` : "");
   const click = opts.noClick ? "" : (opts.onClick ? ` onclick="${opts.onClick}"` : " disabled");
   const info = esc(`${cardTypeLabel(c)} · ${cardInfo(c)}`);
